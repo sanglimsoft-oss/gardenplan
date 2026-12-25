@@ -2,6 +2,10 @@
 
 Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 텃밭 설계 & 파종표
 
+| Beds | Planting | Calendar |
+|---|---|---|
+| <img src="docs/home.png" width="240" alt="Saved vegetable beds"> | <img src="docs/bed.png" width="240" alt="Crops placed on the grid of one bed"> | <img src="docs/calendar.png" width="240" alt="Sowing and harvest months"> |
+
 ## Features
 
 - Several vegetable beds on a grid (up to 30 × 30 cells of 30 cm), resizable,
