@@ -47,6 +47,8 @@ class BedPainter extends CustomPainter {
     final line = Paint()
       ..color = scheme.outlineVariant
       ..style = PaintingStyle.stroke;
+    // Cells repeat a few names and marks, so each is laid out once per paint.
+    final texts = <(String, Color, double, double), TextPainter>{};
     for (var row = 0; row < bed.rows; row++) {
       for (var column = 0; column < bed.columns; column++) {
         final pos = (column: column, row: row);
@@ -56,6 +58,7 @@ class BedPainter extends CustomPainter {
           canvas.drawRect(rect, filled);
           _text(
             canvas,
+            texts,
             labels[crop] ?? crop,
             rect.center,
             scheme.onSurface,
@@ -91,6 +94,7 @@ class BedPainter extends CustomPainter {
       }
       _text(
         canvas,
+        texts,
         good ? '+' : '×',
         at,
         good ? scheme.onPrimary : scheme.onError,
@@ -98,17 +102,21 @@ class BedPainter extends CustomPainter {
         16,
       );
     }
+    for (final painter in texts.values) {
+      painter.dispose();
+    }
   }
 
   void _text(
     Canvas canvas,
+    Map<(String, Color, double, double), TextPainter> texts,
     String text,
     Offset center,
     Color color,
     double size,
     double width,
   ) {
-    final painter = TextPainter(
+    final painter = texts[(text, color, size, width)] ??= TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
@@ -125,7 +133,6 @@ class BedPainter extends CustomPainter {
       ellipsis: '…',
     )..layout(maxWidth: width);
     painter.paint(canvas, center - Offset(painter.width, painter.height) / 2);
-    painter.dispose();
   }
 
   @override
