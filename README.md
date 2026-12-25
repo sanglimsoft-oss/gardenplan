@@ -2,10 +2,27 @@
 
 Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 텃밭 설계 & 파종표
 
-**Status:** in development. The app screens are not finished yet.
+## Features
+
+- Several vegetable beds on a grid (up to 30 × 30 cells of 30 cm), resizable,
+  with a warning before crops are cut off
+- Good (+) and bad (×) neighbor marks between adjacent cells
+- 77 crops with spacing, sun, sowing, transplanting and harvest months
+- Your own crops
+- Monthly calendar for a chosen climate zone (Korea central, south, Jeju;
+  USDA 3–10 in pairs), for all crops or one bed
+- PNG export through the system share sheet
+- cm or inch; English and Korean; light and dark
+- Everything stays on the device: no account, no server, no ads, no analytics
+
+Crop dates and neighbor relations are rough reference values and have not been
+verified crop by crop; see `copyright/crops.md`.
+
+## Layout
 
 - `lib/` — the Flutter app
 - `packages/gardenplan_core/` — the logic, in pure Dart
+- `tool/gen_crops.py` — source of `assets/crops.json`
 
 ## Build
 
