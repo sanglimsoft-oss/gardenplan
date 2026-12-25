@@ -16,6 +16,13 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ko</string>
+	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Used only when you choose to save an exported garden picture to Photos.</string>
 	<key>CFBundleName</key>
 	<string>gardenplan</string>
 	<key>CFBundlePackageType</key>
