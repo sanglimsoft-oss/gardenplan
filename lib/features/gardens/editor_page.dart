@@ -281,10 +281,10 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     return (
       crop: crop.id,
       title: library.cropName(crop.id, korean: korean),
-      caption: neighbors.isEmpty ? fit : neighbors,
+      caption: fit,
       detail: [
+        if (neighbors.isNotEmpty) neighbors,
         when.isEmpty ? context.tr('No dates', '시기 정보 없음') : when,
-        if (neighbors.isNotEmpty) ...[neighbors, fit],
       ].join(' · '),
     );
   }
