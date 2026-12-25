@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:gardenplan_core/gardenplan_core.dart';
 
@@ -126,7 +128,16 @@ class BedPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(BedPainter old) => true;
+  bool shouldRepaint(BedPainter old) =>
+      old.bed != bed ||
+      old.highlight != highlight ||
+      old.scheme != scheme ||
+      !mapEquals(old.labels, labels) ||
+      !listEquals(_marks(old.pairs), _marks(pairs));
+
+  static List<Object> _marks(List<NeighborPair> pairs) => [
+    for (final p in pairs) (p.first, p.second, p.relation),
+  ];
 }
 
 /// The bed with its name on top, as PNG bytes.
