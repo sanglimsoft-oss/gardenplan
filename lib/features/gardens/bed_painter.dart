@@ -113,6 +113,7 @@ class BedPainter extends CustomPainter {
         text: text,
         style: TextStyle(
           color: color,
+          fontFamily: 'Roboto',
           fontSize: size,
           height: 1.15,
           fontWeight: FontWeight.w600,
@@ -162,6 +163,7 @@ Future<List<int>> renderBedPng({
       text: title,
       style: TextStyle(
         color: painter.scheme.onSurface,
+        fontFamily: 'Roboto',
         fontSize: 20,
         fontWeight: FontWeight.w700,
       ),
