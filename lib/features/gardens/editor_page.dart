@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gardenplan_core/gardenplan_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n.dart';
@@ -125,6 +126,8 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       scheme: Theme.of(context).colorScheme,
       highlight: _focus,
     );
+    final info = _info(library, garden, pairs);
+    final crop = info.crop;
     return Scaffold(
       appBar: AppBar(
         title: Text(garden.name, overflow: TextOverflow.ellipsis),
@@ -141,6 +144,16 @@ class _EditorPageState extends ConsumerState<EditorPage> {
           ),
         ],
       ),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.info_outline,
+          tooltip: context.tr('Crop details', '작물 상세'),
+          onPressed: crop == null ? null : () => openCrop(context, crop),
+        ),
+        title: info.title,
+        caption: info.caption,
+        onTap: crop == null ? null : () => openCrop(context, crop),
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => Column(
@@ -153,13 +166,17 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                     maxScale: 3,
                     boundaryMargin: const EdgeInsets.all(160),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(SlGap.m),
                       child: GestureDetector(
                         onTapUp: (d) => _tap(d.localPosition, garden),
-                        child: CustomPaint(
-                          key: const Key('bed'),
-                          size: BedPainter.sizeOf(garden.bed),
-                          painter: painter,
+                        // Panning and zooming move the picture without
+                        // painting it again.
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            key: const Key('bed'),
+                            size: BedPainter.sizeOf(garden.bed),
+                            painter: painter,
+                          ),
                         ),
                       ),
                     ),
@@ -174,9 +191,24 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                   reverse: true,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Divider(height: 1),
-                      _info(library, garden, pairs),
+                      if (info.detail != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            SlGap.m,
+                            SlGap.s,
+                            SlGap.m,
+                            0,
+                          ),
+                          child: Text(
+                            info.detail!,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
                       _drawer(library),
                     ],
                   ),
@@ -190,7 +222,11 @@ class _EditorPageState extends ConsumerState<EditorPage> {
   }
 
   /// What the focused cell or selected crop needs, and how it gets along.
-  Widget _info(Library library, Garden garden, List<NeighborPair> pairs) {
+  ({String? crop, String title, String caption, String? detail}) _info(
+    Library library,
+    Garden garden,
+    List<NeighborPair> pairs,
+  ) {
     final korean = context.korean;
     final focus = _focus;
     final inCell = focus == null ? null : garden.bed.cells[focus];
@@ -211,71 +247,71 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         library.cropName(other, korean: korean),
       );
     }
-    final String title;
-    final String detail;
     if (crop == null) {
       final goodCount = pairs
           .where((p) => p.relation == Compatibility.good)
           .length;
-      title = context.tr('Pick a crop, then tap a cell', '작물을 고르고 칸을 누르세요');
-      detail = context.tr(
-        'Good neighbors $goodCount · Bad ${pairs.length - goodCount} (reference only)',
-        '좋은 이웃 $goodCount · 나쁜 이웃 ${pairs.length - goodCount} (참고용)',
+      return (
+        crop: null,
+        title: context.tr('Pick a crop, tap a cell', '작물을 고르고 칸을 누르세요'),
+        caption: context.tr(
+          'Good neighbors $goodCount · Bad ${pairs.length - goodCount} (reference only)',
+          '좋은 이웃 $goodCount · 나쁜 이웃 ${pairs.length - goodCount} (참고용)',
+        ),
+        detail: null,
       );
-    } else {
-      final calendar = crop.calendar[library.data.zoneId];
-      final when = [
-        for (final activity in Activity.values)
-          if (calendar != null && calendar.rangesOf(activity).isNotEmpty)
-            '${context.activityName(activity)} ${context.ranges(calendar.rangesOf(activity))}',
-      ].join(' · ');
-      title = [
-        library.cropName(crop.id, korean: korean),
-        if (bad.isNotEmpty) '× ${context.tr('Bad', '나쁨')}: ${bad.join(', ')}',
-        if (good.isNotEmpty)
-          '+ ${context.tr('Good', '좋음')}: ${good.join(', ')}',
-      ].join(' · ');
-      final side = garden.bed.cellSizeCm;
-      final count = plantsPerCell(cellSizeCm: side, spacingCm: crop.spacingCm);
-      final cells = cellsPerPlant(cellSizeCm: side, spacingCm: crop.spacingCm);
-      final size = formatLength(side, inches: library.data.inches);
-      final fit = count > 0
-          ? context.tr('$count per $size cell', '$size 칸에 $count포기')
-          : context.tr('1 plant needs $cells cells', '1포기에 $cells칸 필요');
-      detail =
-          '${when.isEmpty ? context.tr('No dates', '시기 정보 없음') : when} · $fit';
     }
-    return ListTile(
-      dense: true,
-      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: crop == null
-          ? null
-          : IconButton(
-              tooltip: context.tr('Crop details', '작물 상세'),
-              icon: const Icon(Icons.info_outline),
-              onPressed: () => openCrop(context, crop.id),
-            ),
+    final calendar = crop.calendar[library.data.zoneId];
+    final when = [
+      for (final activity in Activity.values)
+        if (calendar != null && calendar.rangesOf(activity).isNotEmpty)
+          '${context.activityName(activity)} ${context.ranges(calendar.rangesOf(activity))}',
+    ].join(' · ');
+    final side = garden.bed.cellSizeCm;
+    final count = plantsPerCell(cellSizeCm: side, spacingCm: crop.spacingCm);
+    final cells = cellsPerPlant(cellSizeCm: side, spacingCm: crop.spacingCm);
+    final size = formatLength(side, inches: library.data.inches);
+    final fit = count > 0
+        ? context.tr('$count per $size cell', '$size 칸에 $count포기')
+        : context.tr('1 plant needs $cells cells', '1포기에 $cells칸 필요');
+    final neighbors = [
+      if (bad.isNotEmpty) '× ${context.tr('Bad', '나쁨')}: ${bad.join(', ')}',
+      if (good.isNotEmpty) '+ ${context.tr('Good', '좋음')}: ${good.join(', ')}',
+    ].join(' · ');
+    return (
+      crop: crop.id,
+      title: library.cropName(crop.id, korean: korean),
+      caption: neighbors.isEmpty ? fit : neighbors,
+      detail: [
+        when.isEmpty ? context.tr('No dates', '시기 정보 없음') : when,
+        if (neighbors.isNotEmpty) ...[neighbors, fit],
+      ].join(' · '),
     );
   }
 
   Widget _drawer(Library library) {
-    Widget chip(String id, String label) => Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: _tool == id,
-        onSelected: (selected) => setState(() {
-          _tool = selected ? id : null;
-          _focus = null;
-        }),
+    final height = 60 + MediaQuery.textScalerOf(context).scale(28);
+    Widget tile(String id, IconData icon, String label) => Padding(
+      padding: const EdgeInsetsDirectional.only(end: SlGap.s),
+      child: SizedBox(
+        width: 104,
+        height: height,
+        child: SlTile(
+          icon: icon,
+          label: label,
+          selected: _tool == id,
+          onTap: () => setState(() {
+            _tool = _tool == id ? null : id;
+            _focus = null;
+          }),
+        ),
       ),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.fromLTRB(SlGap.m, SlGap.s, SlGap.m, 0),
           child: TextField(
             decoration: InputDecoration(
               isDense: true,
@@ -287,13 +323,18 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          padding: const EdgeInsets.fromLTRB(SlGap.m, SlGap.s, SlGap.s, 0),
           child: Row(
             children: [
-              chip(_eraser, context.tr('Eraser', '지우개')),
+              tile(
+                _eraser,
+                Icons.cleaning_services_outlined,
+                context.tr('Eraser', '지우개'),
+              ),
               for (final crop in library.search(_query))
-                chip(
+                tile(
                   crop.id,
+                  Icons.eco_outlined,
                   library.cropName(crop.id, korean: context.korean),
                 ),
             ],

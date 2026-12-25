@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:gardenplan/app.dart';
 import 'package:gardenplan/data/app_data.dart';
 import 'package:gardenplan/data/catalog.dart';
@@ -54,7 +55,7 @@ Future<void> _pump(
 Future<void> _pick(WidgetTester tester, String crop) async {
   await tester.enterText(find.byType(TextField), crop);
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ChoiceChip, crop));
+  await tester.tap(find.widgetWithText(SlTile, crop));
   await tester.pumpAndSettle();
 }
 

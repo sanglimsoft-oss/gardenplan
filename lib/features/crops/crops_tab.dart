@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/l10n.dart';
 import '../../data/providers.dart';
@@ -46,26 +47,24 @@ class _CropsTabState extends State<CropsTab> {
               ? Center(
                   child: Text(context.tr('No matching crop', '맞는 작물이 없습니다')),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 96),
+              : GridView.builder(
+                  padding: const EdgeInsets.all(SlGap.m),
+                  gridDelegate: tileGrid(context, captions: true),
                   itemCount: crops.length,
                   itemBuilder: (context, i) {
                     final crop = crops[i];
-                    return ListTile(
-                      title: Text(
-                        library.cropName(crop.id, korean: context.korean),
-                      ),
-                      subtitle: Text(
-                        [
-                          context.familyName(crop.family),
-                          formatLength(
-                            crop.spacingCm,
-                            inches: library.data.inches,
-                          ),
-                          if (library.isCustom(crop.id))
-                            context.tr('mine', '내 작물'),
-                        ].join(' · '),
-                      ),
+                    return SlTile(
+                      icon: Icons.eco_outlined,
+                      label: library.cropName(crop.id, korean: context.korean),
+                      caption: [
+                        if (library.isCustom(crop.id))
+                          context.tr('mine', '내 작물'),
+                        context.familyName(crop.family),
+                        formatLength(
+                          crop.spacingCm,
+                          inches: library.data.inches,
+                        ),
+                      ].join(' · '),
                       onTap: () => openCrop(context, crop.id),
                     );
                   },

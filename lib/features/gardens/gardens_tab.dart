@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
+
 import '../../core/l10n.dart';
 import '../../data/app_data.dart';
 import '../../data/providers.dart';
@@ -18,41 +20,45 @@ class GardensTab extends ConsumerWidget {
     if (gardens.isEmpty) {
       return Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(SlGap.xl),
           child: Text(
-            context.tr(
-              'No beds yet.\nMake a grid, place crops and see which neighbors get along.',
-              '아직 텃밭이 없습니다.\n칸을 만들고 작물을 놓으면 이웃 궁합을 알려 줍니다.',
-            ),
+            context.tr('No beds yet.', '아직 텃밭이 없습니다.'),
             textAlign: TextAlign.center,
           ),
         ),
       );
     }
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 96),
+    return GridView.builder(
+      padding: const EdgeInsets.all(SlGap.m),
+      gridDelegate: tileGrid(context, captions: true),
       itemCount: gardens.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, i) {
         final garden = gardens[i];
         final names = {
           for (final id in garden.bed.cells.values)
             library.cropName(id, korean: context.korean),
         };
-        return ListTile(
-          title: Text(garden.name),
-          subtitle: Text(
-            '${garden.bed.columns} × ${garden.bed.rows} · '
-            '${names.isEmpty ? context.tr('empty', '비어 있음') : names.join(', ')}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          onTap: () => openEditor(context, garden.id),
-          trailing: IconButton(
-            tooltip: context.tr('Delete', '삭제'),
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _delete(context, ref, garden),
-          ),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            SlTile(
+              icon: Icons.yard_outlined,
+              label: garden.name,
+              caption:
+                  '${garden.bed.columns} × ${garden.bed.rows} · '
+                  '${names.isEmpty ? context.tr('empty', '비어 있음') : names.join(', ')}',
+              onTap: () => openEditor(context, garden.id),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                tooltip: context.tr('Delete', '삭제'),
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _delete(context, ref, garden),
+              ),
+            ),
+          ],
         );
       },
     );
