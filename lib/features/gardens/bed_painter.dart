@@ -17,6 +17,7 @@ class BedPainter extends CustomPainter {
     required this.labels,
     required this.scheme,
     this.highlight,
+    this.repeats = const {},
   });
 
   final GardenBed bed;
@@ -27,8 +28,17 @@ class BedPainter extends CustomPainter {
   final ColorScheme scheme;
   final CellPos? highlight;
 
-  BedPainter withoutHighlight() =>
-      BedPainter(bed: bed, pairs: pairs, labels: labels, scheme: scheme);
+  /// Cells that get the same plant family again too soon; their corner is
+  /// folded down.
+  final Set<CellPos> repeats;
+
+  BedPainter withoutHighlight() => BedPainter(
+    bed: bed,
+    pairs: pairs,
+    labels: labels,
+    scheme: scheme,
+    repeats: repeats,
+  );
 
   static Size sizeOf(GardenBed bed) =>
       Size(bed.columns * cellExtent, bed.rows * cellExtent);
@@ -68,6 +78,18 @@ class BedPainter extends CustomPainter {
         }
         canvas.drawRect(rect, line);
       }
+    }
+    final fold = Paint()..color = scheme.error;
+    for (final pos in repeats) {
+      final corner = _rect(pos).topRight;
+      canvas.drawPath(
+        Path()
+          ..moveTo(corner.dx, corner.dy)
+          ..lineTo(corner.dx - 16, corner.dy)
+          ..lineTo(corner.dx, corner.dy + 16)
+          ..close(),
+        fold,
+      );
     }
     final mark = highlight;
     if (mark != null && bed.contains(mark)) {
@@ -140,6 +162,7 @@ class BedPainter extends CustomPainter {
       old.bed != bed ||
       old.highlight != highlight ||
       old.scheme != scheme ||
+      !setEquals(old.repeats, repeats) ||
       !mapEquals(old.labels, labels) ||
       !listEquals(_marks(old.pairs), _marks(pairs));
 

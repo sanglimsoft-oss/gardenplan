@@ -5,25 +5,61 @@ import 'package:gardenplan_core/gardenplan_core.dart';
 import 'catalog.dart';
 
 class Garden {
-  const Garden({required this.id, required this.name, required this.bed});
+  const Garden({
+    required this.id,
+    required this.name,
+    required this.bed,
+    this.past = const [],
+  });
 
   factory Garden.fromJson(Map<String, Object?> json) => Garden(
     id: json['id']! as String,
     name: json['name']! as String,
     bed: GardenBed.fromJson(json['bed']! as Map<String, Object?>),
+    past: [
+      for (final b in json['past'] as List<Object?>? ?? const [])
+        GardenBed.fromJson(b! as Map<String, Object?>),
+    ],
   );
 
   final String id;
   final String name;
   final GardenBed bed;
 
-  Garden copyWith({String? name, GardenBed? bed}) =>
-      Garden(id: id, name: name ?? this.name, bed: bed ?? this.bed);
+  /// Finished seasons, oldest first.
+  final List<GardenBed> past;
+
+  /// Seasons that are kept and checked for repeated plant families.
+  static const keptSeasons = 2;
+
+  Garden copyWith({String? name, GardenBed? bed, List<GardenBed>? past}) =>
+      Garden(
+        id: id,
+        name: name ?? this.name,
+        bed: bed ?? this.bed,
+        past: past ?? this.past,
+      );
+
+  /// Saves the bed as a finished season and starts an empty one.
+  Garden closeSeason() {
+    final all = [...past, bed];
+    return copyWith(
+      bed: bed.copyWith(cells: {}),
+      past: all.sublist(
+        all.length > keptSeasons ? all.length - keptSeasons : 0,
+      ),
+    );
+  }
+
+  /// Cells planted with a family that grew there in a kept season.
+  List<RotationWarning> repeats(CropCatalog catalog) =>
+      rotationWarnings(BedHistory([...past, bed]), catalog, gap: keptSeasons);
 
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'bed': bed.toJson(),
+    if (past.isNotEmpty) 'past': [for (final b in past) b.toJson()],
   };
 }
 

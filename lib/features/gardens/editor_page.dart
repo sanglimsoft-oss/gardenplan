@@ -81,6 +81,33 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         .putGarden(garden.copyWith(name: form.name, bed: plan.result));
   }
 
+  Future<void> _closeSeason(Garden garden) async {
+    final ok = await confirm(
+      context,
+      title: context.tr('Finish this season?', '이번 계절을 마감할까요?'),
+      message: context.tr(
+        'The plan is saved as history and the bed is emptied. Planting the same family in the same cell soon after is then marked.',
+        '지금 배치를 이력으로 남기고 밭을 비웁니다. 이후 같은 칸에 같은 과를 다시 심으면 표시합니다.',
+      ),
+      action: context.tr('Finish', '마감'),
+    );
+    if (!ok || !mounted) return;
+    setState(() => _focus = null);
+    final notifier = ref.read(appDataProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(context.tr('Season saved', '계절을 저장했습니다')),
+        persist: false,
+        action: SnackBarAction(
+          label: context.tr('Undo', '되돌리기'),
+          onPressed: () => notifier.putGarden(garden),
+        ),
+      ),
+    );
+    await notifier.putGarden(garden.closeSeason());
+  }
+
   Future<void> _share(Garden garden, BedPainter painter) async {
     final box = context.findRenderObject() as RenderBox?;
     final origin = box == null
@@ -116,6 +143,9 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     }
     final korean = context.korean;
     final pairs = neighborPairs(garden.bed, library.catalog);
+    final repeats = {
+      for (final w in garden.repeats(library.catalog)) w.cell: w,
+    };
     final painter = BedPainter(
       bed: garden.bed,
       pairs: pairs,
@@ -125,8 +155,9 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       },
       scheme: Theme.of(context).colorScheme,
       highlight: _focus,
+      repeats: repeats.keys.toSet(),
     );
-    final info = _info(library, garden, pairs);
+    final info = _info(library, garden, pairs, repeats);
     final crop = info.crop;
     return Scaffold(
       appBar: AppBar(
@@ -136,6 +167,13 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             tooltip: context.tr('Name and size', '이름·크기'),
             icon: const Icon(Icons.aspect_ratio),
             onPressed: () => _edit(garden),
+          ),
+          IconButton(
+            tooltip: context.tr('Finish season', '계절 마감'),
+            icon: const Icon(Icons.event_repeat),
+            onPressed: garden.bed.cells.isEmpty
+                ? null
+                : () => _closeSeason(garden),
           ),
           IconButton(
             tooltip: context.tr('Export PNG', 'PNG 내보내기'),
@@ -226,6 +264,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     Library library,
     Garden garden,
     List<NeighborPair> pairs,
+    Map<CellPos, RotationWarning> repeats,
   ) {
     final korean = context.korean;
     final focus = _focus;
@@ -254,10 +293,17 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       return (
         crop: null,
         title: context.tr('Pick a crop, tap a cell', '작물을 고르고 칸을 누르세요'),
-        caption: context.tr(
-          'Good neighbors $goodCount · Bad ${pairs.length - goodCount} (reference only)',
-          '좋은 이웃 $goodCount · 나쁜 이웃 ${pairs.length - goodCount} (참고용)',
-        ),
+        caption:
+            context.tr(
+              'Good neighbors $goodCount · Bad ${pairs.length - goodCount} (reference only)',
+              '좋은 이웃 $goodCount · 나쁜 이웃 ${pairs.length - goodCount} (참고용)',
+            ) +
+            (repeats.isEmpty
+                ? ''
+                : context.tr(
+                    ' · Repeats ${repeats.length}',
+                    ' · 연작 ${repeats.length}',
+                  )),
         detail: null,
       );
     }
@@ -278,11 +324,20 @@ class _EditorPageState extends ConsumerState<EditorPage> {
       if (bad.isNotEmpty) '× ${context.tr('Bad', '나쁨')}: ${bad.join(', ')}',
       if (good.isNotEmpty) '+ ${context.tr('Good', '좋음')}: ${good.join(', ')}',
     ].join(' · ');
+    final repeat = inCell == null ? null : repeats[focus];
+    final before = repeat == null
+        ? null
+        : library.cropName(repeat.previousCropId, korean: korean);
     return (
       crop: crop.id,
       title: library.cropName(crop.id, korean: korean),
       caption: fit,
       detail: [
+        if (before != null)
+          context.tr(
+            'Same family as $before, ${repeat!.seasonsAgo} season(s) ago',
+            '${repeat.seasonsAgo}계절 전 $before와(과) 같은 과',
+          ),
         if (neighbors.isNotEmpty) neighbors,
         when.isEmpty ? context.tr('No dates', '시기 정보 없음') : when,
       ].join(' · '),

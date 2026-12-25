@@ -11,6 +11,8 @@ Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 텃밭 설
 - Several vegetable beds on a grid (up to 30 × 30 cells of 30 cm), resizable,
   with a warning before crops are cut off
 - Good (+) and bad (×) neighbor marks between adjacent cells
+- Season history: finishing a season keeps the last two layouts and marks cells
+  that get the same plant family again
 - 77 crops with spacing, sun, sowing, transplanting and harvest months
 - Your own crops
 - Monthly calendar for a chosen climate zone (Korea central, south, Jeju;
