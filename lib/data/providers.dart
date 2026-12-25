@@ -35,13 +35,15 @@ class AppDataNotifier extends AsyncNotifier<AppData> {
   @override
   Future<AppData> build() async {
     final storage = ref.watch(storageProvider);
-    final source = await storage.read();
-    if (source != null) {
-      try {
-        return AppData.decode(source);
-      } catch (_) {
-        await storage.quarantine();
+    final base = await ref.watch(baseCatalogProvider.future);
+    try {
+      final source = await storage.read();
+      if (source != null) {
+        return AppData.decode(source).sanitized(base.catalog);
       }
+    } catch (_) {
+      // Also covers a file that is not valid text.
+      await storage.quarantine();
     }
     final korean = PlatformDispatcher.instance.locale.languageCode == 'ko';
     return AppData(zoneId: korean ? 'kr-central' : 'usda-5-6');

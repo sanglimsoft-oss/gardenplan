@@ -72,7 +72,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         ),
         action: context.tr('Shrink', '줄이기'),
       );
-      if (!ok) return;
+      if (!ok || !mounted) return;
     }
     setState(() => _focus = null);
     await ref
@@ -108,6 +108,11 @@ class _EditorPageState extends ConsumerState<EditorPage> {
     final library = ref.watch(libraryProvider).value;
     final garden = library?.data.garden(widget.gardenId);
     if (library == null || garden == null) return const Scaffold();
+    // The selected crop may have been deleted on its detail page.
+    final tool = _tool;
+    if (tool != null && tool != _eraser && library.catalog[tool] == null) {
+      _tool = null;
+    }
     final korean = context.korean;
     final pairs = neighborPairs(garden.bed, library.catalog);
     final painter = BedPainter(
@@ -137,33 +142,48 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ClipRect(
-                child: InteractiveViewer(
-                  constrained: false,
-                  minScale: 0.25,
-                  maxScale: 3,
-                  boundaryMargin: const EdgeInsets.all(160),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: GestureDetector(
-                      onTapUp: (d) => _tap(d.localPosition, garden),
-                      child: CustomPaint(
-                        key: const Key('bed'),
-                        size: BedPainter.sizeOf(garden.bed),
-                        painter: painter,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            children: [
+              Expanded(
+                child: ClipRect(
+                  child: InteractiveViewer(
+                    constrained: false,
+                    minScale: 0.25,
+                    maxScale: 3,
+                    boundaryMargin: const EdgeInsets.all(160),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: GestureDetector(
+                        onTapUp: (d) => _tap(d.localPosition, garden),
+                        child: CustomPaint(
+                          key: const Key('bed'),
+                          size: BedPainter.sizeOf(garden.bed),
+                          painter: painter,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const Divider(height: 1),
-            _info(library, garden, pairs),
-            _drawer(library),
-          ],
+              // Scrolls when the keyboard leaves too little height, keeping
+              // the search field and crops in view.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Divider(height: 1),
+                      _info(library, garden, pairs),
+                      _drawer(library),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

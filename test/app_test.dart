@@ -142,6 +142,47 @@ void main() {
     expect(storage.quarantined, isTrue);
   });
 
+  testWidgets('a restart shows the saved bed', (tester) async {
+    final storage = MemoryStorage(_saved(3, {(column: 0, row: 0): 'tomato'}));
+    await _pump(tester, storage);
+    expect(find.textContaining('3 × 3 · Tomato'), findsOneWidget);
+  });
+
+  testWidgets('broken references in saved data are repaired', (tester) async {
+    final storage = MemoryStorage(
+      AppData(
+        zoneId: 'nowhere',
+        custom: [
+          Crop(
+            id: 'custom_1',
+            name: 'Grape',
+            spacingCm: 30,
+            companions: {'gone'},
+          ),
+        ],
+      ).encode(),
+    );
+    await _pump(tester, storage);
+    await tester.tap(find.text('Calendar'));
+    await tester.pumpAndSettle();
+    expect(storage.quarantined, isFalse);
+    expect(find.text('USDA zones 5–6'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('editor fits a landscape screen with the keyboard', (
+    tester,
+  ) async {
+    final storage = MemoryStorage(_saved(3, const {}));
+    await _pump(tester, storage);
+    await tester.tap(find.textContaining('A rather long'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   for (final locale in const [Locale('en'), Locale('ko')]) {
     testWidgets('no overflow on a small screen ($locale)', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;

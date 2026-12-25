@@ -68,6 +68,38 @@ class AppData {
     return null;
   }
 
+  /// Repairs what would break the screens: an unknown zone, two beds with the
+  /// same id, or custom crops that collide with or point at missing crops.
+  AppData sanitized(CropCatalog base) {
+    final crops = [
+      for (final c in custom)
+        if (base[c.id] == null) c,
+    ];
+    final known = {
+      for (final c in base.crops) c.id,
+      for (final c in crops) c.id,
+    };
+    final ids = <String>{};
+    return copyWith(
+      gardens: [
+        for (final g in gardens)
+          if (ids.add(g.id)) g,
+      ],
+      custom: [
+        for (final c in crops)
+          c.copyWith(
+            companions: c.companions.intersection(known),
+            antagonists: c.antagonists.intersection(known),
+            calendar: {
+              for (final e in c.calendar.entries)
+                if (base.zone(e.key) != null) e.key: e.value,
+            },
+          ),
+      ],
+      zoneId: base.zone(zoneId) == null ? 'usda-5-6' : zoneId,
+    );
+  }
+
   AppData copyWith({
     List<Garden>? gardens,
     List<Crop>? custom,
